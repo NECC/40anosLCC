@@ -1,58 +1,56 @@
 "use client";
 
-import Image from "next/image";
-import { useState } from "react";
-import { AnimatePresence, motion, type PanInfo } from "framer-motion";
-import {
-  FaChevronLeft,
-  FaChevronRight,
-  FaGithub,
-  FaLinkedin,
-  FaMinus,
-  FaPlus,
-  FaXTwitter,
-} from "react-icons/fa6";
+import { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { FaChevronLeft, FaChevronRight } from "react-icons/fa6";
 
-import { staggerContainer, staggerItem } from "@/lib/animations";
-import { eventDays } from "@/data/speakers";
-import { Speaker } from "@/types";
-import SpeakerAvatar from "@/components/speakerAvatar";
-import SocialLinks from "@/components/socialLinks";
+import { staggerContainer } from "@/lib/animations";
 import SpeakerRow from "@/components/speakerRow";
+import axios from "axios";
+import { dayLabel, getDay } from "@/lib/utils";
+import { Speaker } from "@/types";
 
 export default function Speakers() {
-  const [dayIndex, setDayIndex] = useState(0);
+  const [speakers, setSpeakers] = useState<Speaker[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [day, setDay] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [direction, setDirection] = useState(1); // NEW
 
-  const day = eventDays[dayIndex];
-  const isFirst = dayIndex === 0;
-  const isLast = dayIndex === eventDays.length - 1;
+  const loadSpeakers = async () => {
+    try {
+      const response = await axios.get<{ status: string; data: Speaker[] }>(
+        "/api/speakers",
+      );
+      console.log("Speakers response:", response.data);
+      const speakers = response.data.data;
 
-  const changeDay = (next: number) => {
-    setDirection(next > dayIndex ? 1 : -1);
-    setOpenId(null);
-    setDayIndex(next);
-  };
+      setSpeakers(speakers);
 
-  const SWIPE_DISTANCE = 60;
-  const SWIPE_VELOCITY = 400;
-
-  const handleDragEnd = (_: unknown, info: PanInfo) => {
-    const { offset, velocity } = info;
-
-    if (
-      (offset.x < -SWIPE_DISTANCE || velocity.x < -SWIPE_VELOCITY) &&
-      !isLast
-    ) {
-      changeDay(dayIndex + 1);
-    } else if (
-      (offset.x > SWIPE_DISTANCE || velocity.x > SWIPE_VELOCITY) &&
-      !isFirst
-    ) {
-      changeDay(dayIndex - 1);
+      const first = speakers
+        .map((s) => getDay(s.activities[0]?.startDate))
+        .sort()[0];
+      if (first) setDay(first);
+    } catch (err) {
+      console.error("Error fetching activities:", err);
+    } finally {
+      setLoading(false);
     }
   };
+
+  const days = [
+    ...new Set(speakers.map((s) => getDay(s.activities[0]?.startDate))),
+  ].sort();
+  const dayIndex = days.indexOf(day);
+  const hasPrev = dayIndex > 0;
+  const hasNext = dayIndex !== -1 && dayIndex < days.length - 1;
+
+  const visibleSpeakers = speakers.filter(
+    (s) => getDay(s.activities[0]?.startDate) === day,
+  );
+
+  useEffect(() => {
+    loadSpeakers();
+  }, []);
 
   return (
     <main className="relative overflow-hidden bg-[#06151D]">
@@ -73,7 +71,7 @@ export default function Speakers() {
             <div className="mt-2 flex items-center justify-between gap-6 lg:justify-start lg:gap-16">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.p
-                  key={day.id}
+                  key={day.toString()}
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
@@ -81,15 +79,15 @@ export default function Speakers() {
                   className="font-space-grotesk text-6xl font-medium text-white md:text-7xl"
                   aria-live="polite"
                 >
-                  {day.day} {day.month}
+                  {day && dayLabel(day)}
                 </motion.p>
               </AnimatePresence>
 
               <div className="flex items-center gap-2 text-gray-300">
                 <button
                   type="button"
-                  onClick={() => changeDay(dayIndex - 1)}
-                  disabled={isFirst}
+                  onClick={() => hasPrev && setDay(days[dayIndex - 1])}
+                  disabled={!hasPrev}
                   aria-label="Previous day"
                   className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-[#00a8e8] disabled:pointer-events-none disabled:opacity-30"
                 >
@@ -97,8 +95,8 @@ export default function Speakers() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => changeDay(dayIndex + 1)}
-                  disabled={isLast}
+                  onClick={() => hasNext && setDay(days[dayIndex + 1])}
+                  disabled={!hasNext}
                   aria-label="Next day"
                   className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-[#00a8e8] disabled:pointer-events-none disabled:opacity-30"
                 >
@@ -116,41 +114,26 @@ export default function Speakers() {
             </div>
           </div>
 
-          {/* Elementos da Direita */}
-          <motion.div
-            drag="x"
-            dragDirectionLock
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.15}
-            onDragEnd={handleDragEnd}
+          <motion.ul
+            key={day} // faz re-animar o stagger ao mudar de dia
+            variants={staggerContainer}
+            initial="hidden"
+            animate="show"
+            className="border-t border-gray-800/60"
           >
-            <motion.div
-              key={day.id}
-              initial={{ opacity: 0, x: direction * 40 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, ease: "easeOut" }}
-            >
-              <motion.ul
-                variants={staggerContainer}
-                initial="hidden"
-                animate="show"
-                className="border-t border-gray-800/60"
-              >
-                {day.speakers.map((speaker) => (
-                  <SpeakerRow
-                    key={speaker.id}
-                    speaker={speaker}
-                    isOpen={openId === speaker.id}
-                    onToggle={() =>
-                      setOpenId((prev) =>
-                        prev === speaker.id ? null : speaker.id,
-                      )
-                    }
-                  />
-                ))}
-              </motion.ul>
-            </motion.div>
-          </motion.div>
+            {visibleSpeakers.map((speaker) => (
+              <SpeakerRow
+                key={speaker.name}
+                speaker={speaker}
+                isOpen={openId === speaker.name}
+                onToggle={() =>
+                  setOpenId((prev) =>
+                    prev === speaker.name ? null : speaker.name,
+                  )
+                }
+              />
+            ))}
+          </motion.ul>
         </div>
       </section>
     </main>

@@ -1,12 +1,11 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { FaMinus, FaPlus } from "react-icons/fa6";
-
+import { TfiArrowCircleDown } from "react-icons/tfi";
 import { staggerItem } from "@/lib/animations";
 import { Speaker } from "@/types";
-import SpeakerAvatar from "@/components/speakerAvatar";
 import SocialLinks from "@/components/socialLinks";
+import { getTime } from "@/lib/utils";
 
 interface SpeakerRowProps {
   speaker: Speaker;
@@ -14,39 +13,51 @@ interface SpeakerRowProps {
   onToggle: () => void;
 }
 
+const HARDCODED = {
+  role: "Software Engineer",
+  company: "Company Name",
+  socials: {
+    linkedin: "https://linkedin.com",
+    twitter: "https://x.com",
+  },
+};
+
 export default function SpeakerRow({
   speaker,
   isOpen,
   onToggle,
 }: SpeakerRowProps) {
-  const panelId = `bio-${speaker.id}`;
-
   return (
     <motion.li
       variants={staggerItem}
       className="flex gap-4 border-b border-gray-800/60 py-5 sm:gap-6"
     >
-      <SpeakerAvatar name={speaker.name} photo={speaker.photo} />
+      <div className="flex gap-2 mt-3">
+        <img
+          key={`${speaker.name}-${speaker.photo}`}
+          src={speaker.photo}
+          alt={speaker.name}
+          className="mt-2 h-18 w-18 object-cover ring-2 ring-[#00a8e8]"
+        />
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Name + socials */}
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 font-manrope">
             <h2 className="text-base font-semibold text-white md:text-lg">
               {speaker.name}
             </h2>
-            <p className="mt-1 text-sm text-gray-300">{speaker.role}</p>
-            <p className="text-sm text-gray-300">{speaker.company}</p>
+            <p className="mt-1 text-sm text-gray-300">{HARDCODED.role}</p>
+            <p className="text-sm text-gray-300">{HARDCODED.company}</p>
           </div>
 
-          <SocialLinks socials={speaker.socials} name={speaker.name} />
+          <SocialLinks socials={HARDCODED.socials} name={speaker.name} />
         </div>
 
-        {/* Expandable bio */}
         <AnimatePresence initial={false}>
           {isOpen && (
             <motion.p
-              id={panelId}
+              id={speaker.name}
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
@@ -58,12 +69,11 @@ export default function SpeakerRow({
           )}
         </AnimatePresence>
 
-        {/* Talk + time + toggle */}
         <div className="mt-auto flex items-end justify-between gap-4 pt-4">
           <p className="font-manrope text-sm text-gray-400">
-            {speaker.talk}{" "}
+            {speaker.activities[0].title}
             <span className="ml-1 font-semibold whitespace-nowrap text-[#00a8e8]">
-              {speaker.time}
+              {getTime(speaker.activities[0].startDate)}
             </span>
           </p>
 
@@ -71,19 +81,17 @@ export default function SpeakerRow({
             type="button"
             onClick={onToggle}
             aria-expanded={isOpen}
-            aria-controls={panelId}
-            aria-label={
-              isOpen
-                ? `Hide ${speaker.name}'s bio`
-                : `Show ${speaker.name}'s bio`
-            }
-            className={`flex h-8 w-16 shrink-0 items-center justify-center rounded-full border text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00a8e8] sm:w-20 ${
-              isOpen
-                ? "border-[#00a8e8] text-[#00a8e8]"
-                : "border-gray-300 hover:border-[#00a8e8] hover:text-[#00a8e8]"
+            aria-controls={speaker.name}
+            aria-label={isOpen ? "Esconder biografia" : "Ver biografia"}
+            className={`shrink-0 text-2xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00a8e8] ${
+              isOpen ? "text-[#00a8e8]" : "text-white hover:text-[#00a8e8]"
             }`}
           >
-            {isOpen ? <FaMinus size={10} /> : <FaPlus size={10} />}
+            <TfiArrowCircleDown
+              className={`transition-transform duration-300 ${
+                isOpen ? "rotate-180" : "rotate-0"
+              }`}
+            />
           </button>
         </div>
       </div>
