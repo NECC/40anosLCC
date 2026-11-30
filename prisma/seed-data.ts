@@ -12,6 +12,7 @@ const speakerNames = [
   "Michael Brown",
   "Emma Wilson",
   "David Miller",
+  "University Alumni Association",
   "Robert Anderson",
   "Laura Martinez",
   "James Taylor",
@@ -25,7 +26,11 @@ const speakerNames = [
   "Thomas Moore",
   "Peter Jackson",
   "Pedro Alves",
-  "University Alumni Association",
+  "João Costa",
+  "Inês Ferreira",
+  "Miguel Sousa",
+  "Rita Gomes",
+  "André Martins",
 ];
 
 type ActivitySeed = {
@@ -180,7 +185,7 @@ const activities: ActivitySeed[] = [
   },
   {
     title: "The Next 40 Years of Computer Science",
-    speakers: ["John Smith", "Sarah Johnson", "Robert Anderson"],
+    speakers: ["João Costa", "Inês Ferreira", "Miguel Sousa"],
     description:
       "A roundtable discussion exploring future challenges, emerging technologies, and the next generation of computer scientists.",
     startDate: "2027-03-03T16:15:00Z",
@@ -189,7 +194,7 @@ const activities: ActivitySeed[] = [
   },
   {
     title: "Closing Ceremony",
-    speakers: ["Carlos Fernandes", "Maria Oliveira"],
+    speakers: ["Rita Gomes", "André Martins"],
     description:
       "Closing remarks, acknowledgements, and a celebration of 40 years of Computer Science at the University of Minho.",
     startDate: "2027-03-03T17:30:00Z",
@@ -254,7 +259,9 @@ export async function setup() {
     })),
   });
 
-  const speakerIdByName = new Map(createdSpeakers.map((s) => [s.name, s.id]));
+  const speakerIdByName = new Map(
+    createdSpeakers.map((speaker) => [speaker.name, speaker.id]),
+  );
 
   for (const activity of activities) {
     await prisma.activity.create({
@@ -267,15 +274,18 @@ export async function setup() {
         speakers: {
           connect: activity.speakers.map((name) => {
             const id = speakerIdByName.get(name);
+
             if (!id) {
               throw new Error(`Speaker not found: ${name}`);
             }
+
             return { id };
           }),
         },
       },
     });
   }
+
   for (const badge of badges) {
     const existingBadge = await prisma.badge.findFirst({
       where: { name: badge.name },
