@@ -20,7 +20,6 @@ const typeLabels: Record<string, string> = {
 export default function SchedulePage() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
   const [filter, setFilter] = useState("ALL");
   const [day, setDay] = useState("");
 
@@ -29,7 +28,6 @@ export default function SchedulePage() {
       const response = await axios.get<{ status: string; data: Activity[] }>(
         "/api/activities",
       );
-      console.log("Activities response:", response.data);
       const activities = response.data.data;
 
       setActivities(activities);
@@ -38,7 +36,6 @@ export default function SchedulePage() {
       if (first) setDay(first);
     } catch (err) {
       console.error("Error fetching activities:", err);
-      setError(true);
     } finally {
       setLoading(false);
     }

@@ -1,7 +1,8 @@
-export type Partner = {
+export type Speaker = {
   name: string;
-  image: string;
-  tier: "Gold" | "Silver" | "Bronze";
+  bio: string;
+  photo: string;
+  activities: Activity[];
 };
 
 export type Activity = {
@@ -11,12 +12,6 @@ export type Activity = {
   startDate: string;
   endDate: string;
   type: ActivityType;
-};
-
-export type Speaker = {
-  name: string;
-  bio: string;
-  photo?: string;
 };
 
 type ActivityType = "WORKSHOP" | "TALK";
