@@ -161,9 +161,9 @@ function TimelineCard({ event }: { event: HistoryEvent }) {
 }
 
 const DAYS = [
-  { weekday: "Mon", day: "1" },
-  { weekday: "Tue", day: "2" },
-  { weekday: "Wed", day: "3" },
+  { weekday: "Monday", day: "1" },
+  { weekday: "Tuesday", day: "2" },
+  { weekday: "Wednesday", day: "3" },
 ];
 
 const EVENT_START = new Date(2027, 2, 1);
