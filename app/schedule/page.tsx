@@ -5,6 +5,7 @@ import axios from "axios";
 import { Activity } from "@/types";
 import { getDay, getTime, dayLabel } from "@/lib/utils";
 import { SlArrowRight, SlArrowLeft } from "react-icons/sl";
+import GridNetwork from "@/components/grid-network";
 
 const filters = [
   { label: "All", value: "ALL" },
@@ -59,11 +60,21 @@ export default function SchedulePage() {
     );
 
   return (
-    <main className="bg-[#06151D] min-h-screen">
-      <div className="mx-auto max-w-400 px-2 py-16 sm:px-10 md:py-24 lg:px-16">
-        <h1 className="font-space-grotesk text-4xl font-bold tracking-tight text-white md:text-5xl mb-50">
-          Four awesome days of learning, sharing, and winning
-        </h1>
+    <main className="relative min-h-screen overflow-hidden bg-linear-to-b from-[#0a2a3b] via-[#06151D] to-[#030b10]">
+      {/* Fundo: grelha + animação de reticulados */}
+      <div className="bg-grid pointer-events-none absolute inset-x-0 top-0 h-[60vh] mask-[linear-gradient(to_bottom,black_30%,transparent_100%)]" />
+      <GridNetwork className="pointer-events-none absolute inset-x-0 top-0 h-[60vh] mask-[linear-gradient(to_bottom,black_30%,transparent_100%)]" />
+
+      <div className="relative z-10 mx-auto max-w-400 px-2 pt-28 pb-16 sm:px-10 md:pb-24 lg:px-16">
+        {/* ------------------------------ HERO ------------------------------ */}
+        <section className="flex flex-col items-center pt-4 pb-16 text-center md:pb-24">
+          <p className="font-space-grotesk text-base text-[#00a8e8]">
+            Schedule
+          </p>
+          <h1 className="mt-1 max-w-3xl font-space-grotesk text-5xl leading-[1.05] font-medium text-white md:text-6xl">
+            Four awesome days of learning, sharing, and winning
+          </h1>
+        </section>
 
         {loading ? (
           <div className="mt-12 space-y-8">

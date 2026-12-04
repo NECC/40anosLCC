@@ -90,11 +90,6 @@ export default function ProfilePage() {
 
   return (
     <main className="relative flex min-h-screen flex-col overflow-hidden bg-[#051118] font-manrope text-white">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-48 right-[-12%] h-[560px] w-[560px] rounded-full bg-[#00B4F0]/10 blur-[140px]"
-      />
-
       <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-6 py-8 lg:px-10">
         {/* Barra superior */}
         <header className="flex flex-wrap items-center justify-between gap-4">
