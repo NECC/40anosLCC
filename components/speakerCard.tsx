@@ -1,16 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { FaLinkedinIn, FaUser } from "react-icons/fa6";
-import { GoArrowUpRight, GoArrowLeft } from "react-icons/go";
+import { AnimatePresence, motion } from "framer-motion";
+import { FaLinkedinIn, FaUser, FaXmark } from "react-icons/fa6";
+import { GoArrowUpRight } from "react-icons/go";
 
 import { Speaker } from "@/types";
 
-/**
- * Campos opcionais usados pelo cartão.
- * Ajusta os nomes (image, role, company, linkedin, bio, title) aos do teu tipo `Speaker`.
- */
 export type SpeakerCardData = Speaker & {
   image?: string | null;
   role?: string | null;
@@ -24,29 +20,24 @@ export const cardVariants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
 } as const;
 
-const face =
-  "flex flex-col rounded-md border-2 bg-[#081c27] p-1.5 [backface-visibility:hidden]";
-
 export default function SpeakerCard({ speaker }: { speaker: SpeakerCardData }) {
-  const [flipped, setFlipped] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const activity = speaker.activities[0] as
     | { startDate?: string; title?: string; name?: string }
     | undefined;
   const talk = activity?.title ?? activity?.name;
 
-  const toggle = () => setFlipped((f) => !f);
+  const toggle = () => setOpen((o) => !o);
 
   return (
-    <motion.li variants={cardVariants} className="h-full [perspective:1200px]">
-      <motion.div
+    <motion.li variants={cardVariants} className="h-full">
+      <div
         role="button"
         tabIndex={0}
-        aria-pressed={flipped}
+        aria-expanded={open}
         aria-label={
-          flipped
-            ? `Voltar ao cartão de ${speaker.name}`
-            : `Ver bio de ${speaker.name}`
+          open ? `Fechar bio de ${speaker.name}` : `Ver bio de ${speaker.name}`
         }
         onClick={toggle}
         onKeyDown={(e) => {
@@ -54,16 +45,24 @@ export default function SpeakerCard({ speaker }: { speaker: SpeakerCardData }) {
             e.preventDefault();
             toggle();
           }
+          if (e.key === "Escape") setOpen(false);
         }}
-        animate={{ rotateY: flipped ? 180 : 0 }}
-        transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
-        className="group relative h-full cursor-pointer rounded-md [transform-style:preserve-3d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00a8e8]"
+        className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-md border-2 bg-[#081c27] p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00a8e8] ${
+          open
+            ? "border-[#00a8e8]/60"
+            : "border-[#00a8e8]/25 hover:border-[#00a8e8]/60"
+        }`}
       >
-        {/* ------------------------------ FRENTE ------------------------------ */}
-        {/* A frente fica no fluxo normal e define a altura do cartão */}
-        <div
-          className={`${face} relative h-full border-[#00a8e8]/25 transition-colors group-hover:border-[#00a8e8]/60`}
-          aria-hidden={flipped}
+        {/* ---------------------- CONTEÚDO (fica desfocado) ---------------------- */}
+        <motion.div
+          className="flex h-full flex-col"
+          animate={{
+            filter: open ? "blur(6px)" : "blur(0px)",
+            opacity: open ? 0.35 : 1,
+            scale: open ? 0.98 : 1,
+          }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          aria-hidden={open}
         >
           <div className="relative aspect-[8/7] overflow-hidden rounded-sm bg-linear-to-br from-gray-300 to-gray-400">
             {speaker.image ? (
@@ -85,7 +84,7 @@ export default function SpeakerCard({ speaker }: { speaker: SpeakerCardData }) {
                 href={speaker.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                tabIndex={flipped ? -1 : 0}
+                tabIndex={open ? -1 : 0}
                 onClick={(e) => e.stopPropagation()}
                 aria-label={`LinkedIn de ${speaker.name}`}
                 className="absolute top-2 right-2 flex size-5 items-center justify-center rounded-sm bg-gray-800/80 text-gray-200 transition-colors hover:bg-[#0a66c2] hover:text-white"
@@ -127,69 +126,62 @@ export default function SpeakerCard({ speaker }: { speaker: SpeakerCardData }) {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
-        {/* ------------------------------ VERSO ------------------------------- */}
-        <div
-          className={`${face} absolute inset-0 border-[#00a8e8]/60 [transform:rotateY(180deg)]`}
-          aria-hidden={!flipped}
-        >
-          <div className="flex h-full flex-col px-1.5 pt-2 pb-1.5 sm:px-3 sm:pt-3 sm:pb-2">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                {speaker.role && (
-                  <p className="truncate font-manrope text-[9px] font-bold tracking-wider text-[#00a8e8] uppercase sm:text-[10px]">
-                    {speaker.role}
+        {/* ----------------------------- BIO ----------------------------- */}
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              key="bio"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="absolute inset-0 flex flex-col bg-[#06151D]/40 p-3 sm:p-4"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  {speaker.role && (
+                    <p className="truncate font-manrope text-[9px] font-bold tracking-wider text-[#00a8e8] uppercase sm:text-[10px]">
+                      {speaker.role}
+                    </p>
+                  )}
+                  <p className="mt-1 truncate font-manrope text-sm font-medium text-white sm:text-base">
+                    {speaker.name}
                   </p>
-                )}
-                <p className="mt-1 truncate font-manrope text-sm font-medium text-white sm:text-base">
-                  {speaker.name}
-                </p>
-                {speaker.company && (
-                  <p className="truncate font-manrope text-[11px] text-gray-400 sm:text-xs">
-                    {speaker.company}
-                  </p>
+                </div>
+                <FaXmark
+                  aria-hidden
+                  className="mt-0.5 shrink-0 text-gray-400 transition-colors group-hover:text-white"
+                  size={12}
+                />
+              </div>
+
+              <span className="mt-2 h-px w-full shrink-0 bg-[#00a8e8]/30 sm:mt-3" />
+
+              {/* Bio com scroll se for maior do que o cartão */}
+              <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1 font-manrope text-[11px] leading-relaxed whitespace-pre-line text-gray-200 [scrollbar-color:#00a8e8_transparent] [scrollbar-width:thin] sm:mt-3 sm:text-xs">
+                {speaker.bio || (
+                  <span className="text-gray-400 italic">Bio coming soon.</span>
                 )}
               </div>
-              <GoArrowLeft
-                aria-hidden
-                className="mt-0.5 shrink-0 text-[#00a8e8] sm:mt-1"
-                size={12}
-              />
-            </div>
 
-            <span className="mt-2 h-px w-full shrink-0 bg-gray-800 sm:mt-3" />
-
-            {/* Bio com scroll se for maior do que o cartão */}
-            <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1 font-manrope text-[11px] leading-relaxed whitespace-pre-line text-gray-300 [scrollbar-color:#00a8e8_transparent] [scrollbar-width:thin] sm:mt-3 sm:text-xs">
-              {speaker.bio || (
-                <span className="text-gray-500 italic">Bio coming soon.</span>
-              )}
-            </div>
-
-            <div className="mt-2 flex items-center justify-between gap-2 border-t border-gray-800 pt-2 sm:mt-3">
-              {speaker.linkedin ? (
+              {speaker.linkedin && (
                 <a
                   href={speaker.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
-                  tabIndex={flipped ? 0 : -1}
                   onClick={(e) => e.stopPropagation()}
-                  className="flex items-center gap-1.5 font-manrope text-[11px] font-semibold text-[#00a8e8] transition-colors hover:text-white sm:text-xs"
+                  className="mt-2 inline-flex items-center gap-1.5 self-start font-manrope text-[11px] font-semibold text-[#00a8e8] transition-colors hover:text-white sm:mt-3 sm:text-xs"
                 >
                   <FaLinkedinIn size={11} />
                   LinkedIn
                 </a>
-              ) : (
-                <span />
               )}
-              <span className="font-manrope text-[10px] text-gray-500">
-                Tap to flip back
-              </span>
-            </div>
-          </div>
-        </div>
-      </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </motion.li>
   );
 }
