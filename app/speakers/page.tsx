@@ -145,7 +145,7 @@ export default function Speakers() {
             {Array.from({ length: 8 }).map((_, i) => (
               <li
                 key={i}
-                className="h-[220px] animate-pulse rounded-md border-2 border-gray-800 bg-white/[0.02] sm:h-[290px]"
+                className="h-55 animate-pulse rounded-md border-2 border-gray-800 bg-white/2 sm:h-72.5"
               />
             ))}
           </ul>

@@ -68,9 +68,7 @@ export default function SchedulePage() {
       <div className="relative z-10 mx-auto max-w-400 px-2 pt-28 pb-16 sm:px-10 md:pb-24 lg:px-16">
         {/* ------------------------------ HERO ------------------------------ */}
         <section className="flex flex-col items-center pt-4 pb-16 text-center md:pb-24">
-          <p className="font-space-grotesk text-base text-[#00a8e8]">
-            Schedule
-          </p>
+         
           <h1 className="mt-1 max-w-3xl font-space-grotesk text-5xl leading-[1.05] font-medium text-white md:text-6xl">
             Four awesome days of learning, sharing, and winning
           </h1>
