@@ -250,7 +250,6 @@ export default function ProfilePage() {
       </div>
 
       {badgesOpen && <BadgeModal onClose={() => setBadgesOpen(false)} />}
-      <Footer />
     </main>
   );
 }
