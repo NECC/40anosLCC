@@ -14,4 +14,10 @@ export type Activity = {
   type: ActivityType;
 };
 
+export type Socials = {
+  github?: string;
+  linkedin?: string;
+  twitter?: string;
+};
+
 type ActivityType = "WORKSHOP" | "TALK";

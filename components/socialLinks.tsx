@@ -1,8 +1,8 @@
 import { FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
-import type { Speaker } from "@/types/index";
+import type { Socials } from "@/types";
 
 interface SocialLinksProps {
-  socials: Speaker["socials"];
+  socials: Socials;
   name: string;
 }
 
