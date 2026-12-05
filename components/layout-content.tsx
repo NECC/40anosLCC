@@ -6,7 +6,6 @@ import Footer from "@/components/footer";
 
 export type LinkNames =
   | "Home"
-  | "About"
   | "Schedule"
   | "Login"
   | "Profile"
@@ -17,7 +16,6 @@ export const navLinks: {
   [key in LinkNames]: string;
 } = {
   Home: "/",
-  About: "/about",
   Schedule: "/schedule",
   Login: "/login",
   Profile: "/profile",
