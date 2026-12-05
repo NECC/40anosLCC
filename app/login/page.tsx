@@ -7,6 +7,7 @@ import { FaArrowCircleRight } from "react-icons/fa";
 import { FiMail, FiUser } from "react-icons/fi";
 import { showToast } from "nextjs-toast-notify";
 import FormInput from "@/components/inputs/formInput";
+import GridNetwork from "@/components/grid-network";
 import { navLinks } from "@/components/layout-content";
 import { authClient } from "@/lib/auth/auth-client";
 import OtpInput from "@/components/inputs/otpInput";
@@ -64,13 +65,15 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#06151D] px-4 py-20 text-white selection:bg-[#00a8e8]">
-      <div className="bg-grid pointer-events-none absolute inset-0 opacity-30 mask-[linear-gradient(to_bottom,black_20%,transparent_85%)]" />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-linear-to-b from-[#0a2a3b] via-[#06151D] to-[#06151D] px-4 py-20 text-white selection:bg-[#00a8e8]">
+      {/* Fundo: grelha + animação de reticulados */}
+      <div className="bg-grid pointer-events-none absolute inset-x-0 top-0 h-[60vh] mask-[linear-gradient(to_bottom,black_30%,transparent_100%)]" />
+      <GridNetwork className="pointer-events-none absolute inset-x-0 top-0 h-[60vh] mask-[linear-gradient(to_bottom,black_30%,transparent_100%)]" />
 
       {/* =========================================================
           UNIFIED SPLIT CARD WITH SLIDING OVERLAY (MOBILE + DESKTOP)
          ========================================================= */}
-      <div className="relative grid grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1 w-full max-w-md md:max-w-4xl min-h-[680px] md:min-h-[520px] overflow-hidden rounded-2xl border border-gray-800/80 bg-[#091d29]/90 shadow-2xl shadow-black/40">
+      <div className="relative z-10 grid grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1 w-full max-w-md md:max-w-4xl min-h-[680px] md:min-h-[520px] overflow-hidden rounded-2xl border border-gray-800/80 bg-[#091d29]/90 shadow-2xl shadow-black/40">
         {/* TOP / LEFT HALF: SIGN IN */}
         <div
           className={`flex flex-col justify-center p-6 sm:p-8 lg:p-12 transition-all duration-700 ease-in-out ${
