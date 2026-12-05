@@ -71,52 +71,39 @@ export default function Speakers() {
       {/*<div className="pointer-events-none absolute top-0 left-0 size-80 -translate-x-1/3 -translate-y-1/3 animate-glow rounded-full bg-[#00a8e8]/25 blur-[100px] md:size-112" />*/}
       <GridNetwork className="pointer-events-none absolute inset-x-0 top-0 h-[60vh] mask-[linear-gradient(to_bottom,black_30%,transparent_100%)]" />
 
-      <h1 className="sr-only">Speakers</h1>
-
       {/* ------------------------------ HERO ------------------------------ */}
       <section className="relative pt-20">
         <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-4 py-10 text-center sm:px-10">
           <div>
-            <p className="font-space-grotesk text-base text-[#00a8e8]">
-              Happening on
-            </p>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.p
-                key={day}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className="mt-1 font-space-grotesk text-5xl leading-[1.05] font-medium text-white md:text-6xl"
-                aria-live="polite"
-              >
-                {day && (
-                  <>
-                    <span className="block">{heroDay(day).weekday}</span>
-                    <span className="block">{heroDay(day).monthDay}</span>
-                  </>
-                )}
-              </motion.p>
-            </AnimatePresence>
-          </div>
-
-          <div className="max-w-md space-y-3 font-manrope text-sm leading-relaxed text-gray-300">
-            <p>
-              Over these days you can talk to recognised speakers from national
-              and international companies.
-            </p>
-            <p>Get to know them better here.</p>
+            <h1 className="mt-1 max-w-2xl font-space-grotesk text-5xl leading-[1.05] font-medium text-white md:text-6xl">
+              Learn from the people building what comes next
+            </h1>
           </div>
         </div>
       </section>
 
       {/* ---------------------------- SPEAKERS ---------------------------- */}
       <section className="relative z-10 mx-auto w-full max-w-6xl px-4 pt-12 pb-20 sm:px-10">
-        <div className="mb-8 flex items-center gap-6">
-          <span className="h-1 w-7 rounded-full bg-[#00a8e8]" />
-          <h2 className="font-space-grotesk text-2xl font-medium text-white">
-            Speakers
-          </h2>
+        <div className="mb-8 flex items-center gap-4 sm:gap-6">
+          <span className="h-1 w-7 shrink-0 rounded-full bg-[#00a8e8]" />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.h2
+              key={day}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="font-space-grotesk text-xl font-medium whitespace-nowrap text-white sm:text-2xl"
+              aria-live="polite"
+            >
+              {day && (
+                <>
+                  {heroDay(day).weekday},{" "}
+                  <span className="text-[#00a8e8]">{heroDay(day).monthDay}</span>
+                </>
+              )}
+            </motion.h2>
+          </AnimatePresence>
           <span className="h-px flex-1 bg-gray-800" />
           <div className="flex items-center gap-2">
             <button

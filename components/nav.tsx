@@ -97,15 +97,6 @@ export default function Nav() {
                   <FiUser aria-hidden="true" />
                   {session.user.name}
                 </Link>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="text-gray-400 transition-colors hover:text-white"
-                  aria-label="Sign out"
-                  title="Sign out"
-                >
-                  <FiLogOut aria-hidden="true" />
-                </button>
               </>
             ) : (
               <Link
