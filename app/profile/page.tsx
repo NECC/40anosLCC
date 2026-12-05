@@ -1,97 +1,85 @@
 "use client";
 
+import axios from "axios";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import {
   FaArrowLeft,
   FaArrowRightFromBracket,
   FaAward,
-  FaCalendarCheck,
-  FaLaptopCode,
-  FaMoon,
+  FaIdBadge,
 } from "react-icons/fa6";
-import { BadgeModal } from "@/components/badge-modal";
-import { CredentialCard } from "@/components/credential-card";
-import Footer from "@/components/footer";
 import { navLinks } from "@/components/layout-content";
-import { parseProgress, ProgressRow } from "@/components/progress-row";
-import { authClient } from "@/lib/auth/auth-client";
-
-interface ProfileData {
-  qrToken: string;
-  points: number;
-  role: "ADMIN" | "STAFF" | "COMPANY" | "USER";
-  rank: number;
-  stats: {
-    sessions: string;
-    workshops: string;
-    nightActivities: string;
-    badgesCount: number;
-  };
-}
+import { authClient, useSession } from "@/lib/auth/auth-client";
+import type { UserProfile } from "@/types";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
-  const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [badgesOpen, setBadgesOpen] = useState(false);
+  const { data: session, isPending } = useSession();
+  const userId = session?.user.id;
 
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [qrCode, setQrCode] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  // Carregar badges e pontos
   useEffect(() => {
-    if (!session?.user?.id) return;
+    const loadProfileData = async () => {
+      try {
+        const response = await axios.get<{ status: string; data: UserProfile }>(
+          "/api/profile",
+        );
+        setProfile(response.data.data);
+      } catch (err) {
+        console.error("Error fetching profile:", err);
+        setLoadError(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadProfileData();
+  }, []);
+
+  // Gerar QR code a partir do id da sessão
+  useEffect(() => {
+    if (!userId) return;
     let cancelled = false;
 
-    fetch("/api/profile")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to load profile");
-        return res.json();
+    QRCode.toDataURL(userId, {
+      width: 420,
+      margin: 2,
+      errorCorrectionLevel: "H",
+      color: { dark: "#000000", light: "#FFFFFF" },
+    })
+      .then((url) => {
+        if (!cancelled) setQrCode(url);
       })
-      .then((data: ProfileData) => {
-        if (!cancelled) {
-          setProfile(data);
-          setIsLoadingProfile(false);
-        }
-      })
-      .catch((err) => {
-        console.error(err);
-        if (!cancelled) {
-          setLoadError(true);
-          setIsLoadingProfile(false);
-        }
-      });
+      .catch(console.error);
 
     return () => {
       cancelled = true;
     };
-  }, [session?.user?.id]);
+  }, [userId]);
 
   const handleSignOut = async () => {
     await authClient.signOut();
     router.push(navLinks.Home);
   };
 
-  const loading = isPending || isLoadingProfile;
-  const isStaffLike = profile?.role && profile.role !== "USER";
-  const points = profile?.points ?? 0;
-
-  const programParts = [
-    profile?.stats?.sessions,
-    profile?.stats?.workshops,
-    profile?.stats?.nightActivities,
-  ].map(parseProgress);
-  const programDone = programParts.reduce((sum, p) => sum + p.done, 0);
-  const programTotal = programParts.reduce((sum, p) => sum + p.total, 0);
+  const badges = profile?.myBadges ?? [];
+  const completed = badges.filter((b) => b.status === "COMPLETE").length;
+  const points = profile?.myPoints ?? 0;
   const programPct =
-    programTotal > 0
-      ? Math.min(100, Math.round((programDone / programTotal) * 100))
-      : 0;
+    badges.length > 0 ? Math.round((completed / badges.length) * 100) : 0;
 
   return (
-    <main className="relative flex min-h-screen flex-col overflow-hidden bg-[#051118] font-manrope text-white">
-      <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-6 py-8 lg:px-10">
-        {/* Barra superior */}
+    <main className="min-h-screen bg-[#06151D]">
+      <div className="mx-auto max-w-400 px-4 py-10 font-manrope text-white sm:px-10 lg:px-16">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <Link
             href={navLinks.Home}
@@ -101,155 +89,171 @@ export default function ProfilePage() {
             <span>Back to home</span>
           </Link>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {isStaffLike && (
-              <Link
-                href="/backoffice"
-                className="inline-flex items-center rounded-full bg-[#00B4F0] px-5 py-2.5 text-sm font-semibold text-[#051118] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4F0]"
-              >
-                {profile?.role === "COMPANY"
-                  ? "Open company scanner"
-                  : "Open scanner"}
-              </Link>
-            )}
-
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm font-medium text-white transition hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4F0]"
-            >
-              <FaArrowRightFromBracket className="text-xs" />
-              <span>Sign out</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm font-medium text-white transition hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4F0]"
+          >
+            <FaArrowRightFromBracket className="text-xs" />
+            <span>Sign out</span>
+          </button>
         </header>
 
-        {loading ? (
+        {isPending || loading ? (
           <div className="flex h-[60vh] items-center justify-center">
             <p className="text-sm text-[#8BA3B5]" role="status">
               Loading your profile…
             </p>
           </div>
-        ) : loadError ? (
-          <div className="flex h-[60vh] flex-col items-center justify-center gap-5 text-center">
-            <h1 className="font-space-grotesk text-3xl font-semibold tracking-tight">
-              We couldn’t load your profile.
-            </h1>
-            <p className="max-w-md text-[#8BA3B5]">
-              Check your connection and try again. If it keeps happening, talk
-              to the organization.
-            </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="rounded-full bg-[#00B4F0] px-6 py-3 text-sm font-semibold text-[#051118] transition hover:bg-white"
-            >
-              Try again
-            </button>
-          </div>
         ) : (
-          <div className="mt-14 grid grid-cols-1 gap-14 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-16 lg:gap-y-12">
-            {/* 1. IDENTIDADE E PONTUAÇÃO */}
-            <div className="flex items-center gap-5 sm:gap-8 lg:col-span-7 lg:col-start-1 lg:row-start-1">
-              <p
-                className="shrink-0 font-space-grotesk text-[5.5rem] leading-none font-extrabold tracking-tighter text-transparent select-none sm:text-[9rem]"
-                style={{ WebkitTextStroke: "3px #00B4F0" }}
-              >
-                <span className="sr-only">Global rank </span>
-                <span aria-hidden>#</span>
-                <span className="ml-2 sm:ml-4">{profile?.rank ?? "--"}</span>
+          <div className="mx-auto mt-14 flex max-w-3xl flex-col gap-14">
+            <section className="mx-auto w-full max-w-md rounded-3xl border border-white/10 bg-gradient-to-b from-[#0A2230] to-[#081A24] p-5 sm:p-7">
+              <div className="mt-6 flex flex-col items-center rounded-2xl bg-[#051118] p-4 sm:mt-7 sm:p-6">
+                {qrCode ? (
+                  <>
+                    {/* Mobile: maior */}
+                    <div className="w-full max-w-[320px] overflow-hidden rounded-2xl bg-white p-3 lg:hidden">
+                      <Image
+                        src={qrCode}
+                        alt="Participant QR code"
+                        width={320}
+                        height={320}
+                        unoptimized
+                        className="h-auto w-full"
+                      />
+                    </div>
+
+                    {/* Desktop: com cantos decorativos */}
+                    <div className="relative hidden p-4 lg:block">
+                      <span className="absolute top-0 left-0 h-5 w-5 rounded-tl-md border-t-2 border-l-2 border-[#00B4F0]" />
+                      <span className="absolute top-0 right-0 h-5 w-5 rounded-tr-md border-t-2 border-r-2 border-[#00B4F0]" />
+                      <span className="absolute bottom-0 left-0 h-5 w-5 rounded-bl-md border-b-2 border-l-2 border-[#00B4F0]" />
+                      <span className="absolute right-0 bottom-0 h-5 w-5 rounded-br-md border-r-2 border-b-2 border-[#00B4F0]" />
+
+                      <div className="overflow-hidden rounded-xl bg-white p-3">
+                        <Image
+                          src={qrCode}
+                          alt="Participant QR code"
+                          width={250}
+                          height={250}
+                          unoptimized
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex aspect-square w-full max-w-[320px] items-center justify-center lg:h-[282px] lg:w-[282px]">
+                    <span className="text-sm text-[#8BA3B5]">
+                      Generating QR code…
+                    </span>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* 2. IDENTIDADE E PONTUAÇÃO */}
+            <section>
+              <h1 className="truncate text-lg font-medium text-[#8BA3B5]">
+                {session?.user.name || "Participant"}
+              </h1>
+              <p className="mt-1 font-space-grotesk text-4xl leading-none font-bold tracking-tight tabular-nums sm:text-6xl">
+                {points}{" "}
+                <span className="text-[#00B4F0]">
+                  {points === 1 ? "point" : "points"}
+                </span>
               </p>
 
-              <div className="min-w-0 flex-1">
-                <h1 className="truncate text-lg font-medium text-[#8BA3B5]">
-                  {session?.user.name || "Participant"}
-                </h1>
-                <p className="mt-1 font-space-grotesk text-4xl leading-none font-bold tracking-tight tabular-nums sm:text-6xl">
-                  {points}{" "}
-                  <span className="text-[#00B4F0]">
-                    {points === 1 ? "point" : "points"}
-                  </span>
-                </p>
-
-                <div
-                  className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-white/10"
-                  role="progressbar"
-                  aria-label="Program progress"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={programPct}
-                >
-                  <div
-                    className="h-full rounded-full bg-[#00B4F0] transition-[width] duration-700"
-                    style={{ width: `${Math.max(programPct, 3)}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* 2. CREDENCIAL DIGITAL */}
-            <div className="lg:sticky lg:top-8 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
-              <CredentialCard qrToken={profile?.qrToken} />
-            </div>
-
-            {/* 3. PROGRAMA E BADGES */}
-            <section
-              className="lg:col-span-7 lg:col-start-1 lg:row-start-2"
-              aria-labelledby="program-heading"
-            >
-              <h2 id="program-heading" className="sr-only">
-                Program progress
-              </h2>
-              <ul className="divide-y divide-white/10">
-                <ProgressRow
-                  icon={FaCalendarCheck}
-                  title="Talks"
-                  description="Sessions attended"
-                  value={profile?.stats?.sessions}
-                />
-                <ProgressRow
-                  icon={FaLaptopCode}
-                  title="Workshops"
-                  description="Hands-on sessions completed"
-                  value={profile?.stats?.workshops}
-                />
-                <ProgressRow
-                  icon={FaMoon}
-                  title="Night activities"
-                  description="Evening events joined"
-                  value={profile?.stats?.nightActivities}
-                />
-              </ul>
-
-              <button
-                type="button"
-                onClick={() => setBadgesOpen(true)}
-                aria-haspopup="dialog"
-                className="mt-8 flex w-full items-center justify-between gap-6 rounded-2xl border border-[#00B4F0]/25 bg-[#00B4F0]/[0.06] px-6 py-5 text-left transition hover:bg-[#00B4F0]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4F0]"
+              <div
+                className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-white/10"
+                role="progressbar"
+                aria-label="Badges progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={programPct}
               >
-                <div className="flex items-center gap-4">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#00B4F0] text-[#051118]">
+                <div
+                  className="h-full rounded-full bg-[#00B4F0] transition-[width] duration-700"
+                  style={{ width: `${Math.max(programPct, 3)}%` }}
+                />
+              </div>
+            </section>
+
+            {/* 3. BADGES */}
+            <section aria-labelledby="badges-heading">
+              <div className="flex items-center justify-between gap-4">
+                <h2
+                  id="badges-heading"
+                  className="flex items-center gap-3 font-space-grotesk text-2xl font-semibold tracking-tight"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00B4F0] text-[#051118]">
                     <FaAward className="text-sm" />
                   </span>
-                  <div>
-                    <h3 className="font-space-grotesk text-lg font-semibold tracking-tight">
-                      Badges
-                    </h3>
-                    <p className="text-sm text-[#8BA3B5]">
-                      Open your booklet
-                    </p>
-                  </div>
-                </div>
-                <p className="font-space-grotesk text-3xl font-semibold tracking-tight tabular-nums">
-                  {String(profile?.stats?.badgesCount ?? 0).padStart(2, "0")}
+                  Badges
+                </h2>
+                <p className="font-space-grotesk text-xl font-semibold tabular-nums text-[#8BA3B5]">
+                  {completed}/{badges.length}
                 </p>
-              </button>
+              </div>
+
+              {badges.length === 0 ? (
+                <p className="mt-6 text-sm text-[#8BA3B5]">
+                  There are no badges available yet.
+                </p>
+              ) : (
+                <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  {badges.map((badge) => {
+                    const done = badge.status === "COMPLETE";
+                    return (
+                      <li
+                        key={badge.name}
+                        className={`flex flex-col items-center gap-3 rounded-2xl border p-5 text-center transition ${
+                          done
+                            ? "border-[#00B4F0]/40 bg-[#00B4F0]/[0.08]"
+                            : "border-white/10 bg-white/[0.03] opacity-50"
+                        }`}
+                      >
+                        {badge.image ? (
+                          // biome-ignore lint/performance/noImgElement: sem config de domínios do next/image
+                          <img
+                            src={badge.image}
+                            alt=""
+                            className={`h-20 w-20 object-contain ${
+                              done ? "" : "grayscale"
+                            }`}
+                          />
+                        ) : (
+                          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10">
+                            <FaAward className="text-2xl text-[#8BA3B5]" />
+                          </span>
+                        )}
+
+                        <div>
+                          <h3 className="font-space-grotesk text-base font-semibold">
+                            {badge.name}
+                          </h3>
+                          <p className="mt-1 text-xs text-[#8BA3B5]">
+                            {badge.description}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                            done
+                              ? "bg-[#00B4F0] text-[#051118]"
+                              : "bg-white/10 text-[#8BA3B5]"
+                          }`}
+                        >
+                          {done ? "Earned" : "Locked"}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </section>
           </div>
         )}
       </div>
-
-      {badgesOpen && <BadgeModal onClose={() => setBadgesOpen(false)} />}
     </main>
   );
 }

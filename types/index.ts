@@ -21,3 +21,16 @@ export type Socials = {
 };
 
 type ActivityType = "WORKSHOP" | "TALK";
+
+export type Badge = { id: string; name: string };
+
+type BadgeStatus = {
+  name: string;
+  status: "COMPLETE" | "PENDING";
+  description: string;
+  image:string;
+};
+export type UserProfile = {
+  myBadges: BadgeStatus[];
+  myPoints: number;
+};

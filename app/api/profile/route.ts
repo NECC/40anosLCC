@@ -1,34 +1,44 @@
 import { headers } from "next/headers";
-import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth/auth"; // ajusta ao caminho real
+import { auth } from "@/lib/auth/auth";
+import prisma from "@/lib/prisma";
+import { errorResponse, successResponse } from "@/lib/apiResponse";
 
 export async function GET() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await auth.api.getSession({ headers: await headers() });
 
-  if (!session?.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session) {
+    return errorResponse("Authentication required", 401);
   }
 
   const userId = session.user.id;
 
-  // TODO: ir buscar à BD com o ORM que usam (Prisma/Drizzle/...)
-  // - qrToken e role do utilizador
-  // - points (soma dos pontos)
-  // - rank (posição no ranking global)
-  // - contagens de sessions, workshops, nightActivities e badges
-
-  return NextResponse.json({
-    qrToken: "...",
-    points: 0,
-    role: "USER",
-    rank: 1,
-    stats: {
-      sessions: "0/0",       // string, p.ex. "3/10"
-      workshops: "0/0",
-      nightActivities: "0/0",
-      badgesCount: 0,
+  const badges = await prisma.badge.findMany({
+    select: {
+      name: true,
+      points: true,
+      description: true,
+      image: true,
+      users: {
+        where: { userId },
+        select: { id: true },
+      },
     },
+    orderBy: { name: "asc" },
   });
+
+  const myBadges = badges.map((badge) => ({
+    name: badge.name,
+    points: badge.points,
+    description: badge.description,
+    image: badge.image,
+    status:
+      badge.users.length > 0 ? ("COMPLETE" as const) : ("PENDING" as const),
+  }));
+
+  const myPoints = badges.reduce(
+    (sum, badge) => sum + (badge.users.length > 0 ? badge.points : 0),
+    0,
+  );
+
+  return successResponse({ myBadges, myPoints });
 }

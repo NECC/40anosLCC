@@ -3,8 +3,7 @@
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import BarcodeScannerComponent from "react-qr-barcode-scanner";
-
-type Badge = { id: string; name: string };
+import { Badge } from "@/types";
 
 const RESULT_MS = 1800;
 
